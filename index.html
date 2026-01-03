@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MedBand App</title>
+  <style>
+    /* MOBILE-FRIENDLY STYLES */
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f4f8;
+      margin: 0;
+      padding: 0;
+      color: #333;
+    }
+
+    h2, h3 {
+      text-align: center;
+      margin: 10px 0;
+    }
+
+    .container {
+      max-width: 480px; /* phone-friendly width */
+      margin: 0 auto;
+      padding: 10px;
+    }
+
+    .card {
+      background-color: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      box-sizing: border-box;
+      font-size: 16px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background-color: #007BFF;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    .time-input {
+      margin: 5px 0;
+    }
+
+    .weekdays {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+
+    .weekdays label {
+      width: 48%;
+      margin-bottom: 5px;
+      font-size: 16px;
+    }
+
+    #doseTimesContainer input {
+      width: 100%;
+    }
+
+    @media (min-width: 600px) {
+      .container {
+        max-width: 600px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- LOGIN CARD -->
+  <div id="loginCard" class="card">
+    <h2>MedBand Login</h2>
+    <input id="username" placeholder="Username">
+    <input id="pin" type="password" placeholder="4-digit PIN">
+    <button onclick="login()">Login</button>
+  </div>
+
+  <!-- MAIN MED SCREEN -->
+  <div id="medScreen" class="card" style="display:none;">
+    <h2>My Medications</h2>
+
+    <label for="medSelect">Select Medication:</label>
+    <select id="medSelect"></select>
+    <button onclick="showMedInfo()">i</button>
+
+    <h3>Schedule</h3>
+    <label for="startDate">Start Date:</label>
+    <input type="date" id="startDate">
+    <label for="stopDate">Stop Date:</label>
+    <input type="date" id="stopDate">
+
+    <div class="weekdays">
+      <label><input type="checkbox" value="Mon"> Mon</label>
+      <label><input type="checkbox" value="Tue"> Tue</label>
+      <label><input type="checkbox" value="Wed"> Wed</label>
+      <label><input type="checkbox" value="Thu"> Thu</label>
+      <label><input type="checkbox" value="Fri"> Fri</label>
+      <label><input type="checkbox" value="Sat"> Sat</label>
+      <label><input type="checkbox" value="Sun"> Sun</label>
+    </div>
+
+    <label for="dosesPerDay">Doses Per Day:</label>
+    <select id="dosesPerDay" onchange="updateDoseTimes()">
+      <option value="1">1</option>
+      <option value="2">2</option>
+      <option value="3">3</option>
+      <option value="4">4</option>
+    </select>
+
+    <div id="doseTimesContainer"></div>
+
+    <button onclick="saveMedSchedule()">Save Medication</button>
+
+    <h3>Saved Medications:</h3>
+    <div id="savedMeds"></div>
+  </div>
+
+</div>
+
+<script>// ------------------------ MEDICATION LIBRARY (~300 meds) ------------------------
+
+let medsLibrary = [
+{name:"Acetaminophen",brand:"Tylenol",info:"Pain reliever/fever reducer.",food:"Take with or without food."},
+{name:"Ibuprofen",brand:"Advil, Motrin",info:"Pain reliever/anti-inflammatory.",food:"Take with food to avoid stomach upset."},
+{name:"Amoxicillin",brand:"Amoxil",info:"Antibiotic for bacterial infections.",food:"Take with food to reduce nausea."},
+{name:"Azithromycin",brand:"Zithromax",info:"Antibiotic for infections.",food:"Take with or without food."},
+{name:"Metformin",brand:"Glucophage",info:"Blood sugar control for type 2 diabetes.",food:"Take with food."},
+{name:"Lisinopril",brand:"Prinivil, Zestril",info:"Blood pressure medication.",food:"Take with or without food."},
+{name:"Atorvastatin",brand:"Lipitor",info:"Cholesterol control.",food:"Best taken in evening."},
+{name:"Omeprazole",brand:"Prilosec",info:"Acid reflux treatment.",food:"Take before meals."},
+{name:"Albuterol",brand:"Ventolin, ProAir",info:"Asthma inhaler.",food:"No food requirement."},
+{name:"Prednisone",brand:"Deltasone",info:"Steroid for inflammation.",food:"Take with food."},
+{name:"Levothyroxine",brand:"Synthroid",info:"Thyroid hormone replacement.",food:"Take on empty stomach."},
+{name:"Amlodipine",brand:"Norvasc",info:"Blood pressure medication.",food:"Take at same time daily."},
+{name:"Hydrochlorothiazide",brand:"Microzide",info:"Diuretic for high blood pressure.",food:"Take with food."},
+{name:"Gabapentin",brand:"Neurontin",info:"Nerve pain/epilepsy medication.",food:"Take with or without food."},
+{name:"Sertraline",brand:"Zoloft",info:"Antidepressant.",food:"Take with food if it upsets stomach."},
+{name:"Furosemide",brand:"Lasix",info:"Diuretic.",food:"Take in morning with food."},
+{name:"Citalopram",brand:"Celexa",info:"Antidepressant.",food:"Take with or without food."},
+{name:"Clopidogrel",brand:"Plavix",info:"Blood thinner to prevent clots.",food:"Can take with or without food."},
+{name:"Warfarin",brand:"Coumadin",info:"Anticoagulant for blood clots.",food:"Maintain consistent vitamin K intake."},
+{name:"Pantoprazole",brand:"Protonix",info:"Acid reflux treatment.",food:"Take before meals."},
+{name:"Escitalopram",brand:"Lexapro",info:"Antidepressant.",food:"Take with or without food."},
+{name:"Meloxicam",brand:"Mobic",info:"Pain/inflammation treatment.",food:"Take with food."},
+{name:"Tamsulosin",brand:"Flomax",info:"Treats enlarged prostate.",food:"Take after meal."},
+{name:"Montelukast",brand:"Singulair",info:"Asthma/allergy treatment.",food:"Take in evening."},
+{name:"Fluticasone",brand:"Flonase",info:"Allergy nasal spray.",food:"No food requirement."},
+{name:"Hydrocodone/acetaminophen",brand:"Norco, Vicodin",info:"Pain relief.",food:"Take with food to avoid nausea."},
+{name:"Oxycodone",brand:"OxyContin",info:"Pain relief.",food:"Take with food to reduce stomach upset."},
+{name:"Alprazolam",brand:"Xanax",info:"Anxiety treatment.",food:"Take with or without food."},
+{name:"Lorazepam",brand:"Ativan",info:"Anxiety treatment.",food:"Take with or without food."},
+{name:"Tramadol",brand:"Ultram",info:"Pain relief.",food:"Take with or without food."},
+{name:"Cyclobenzaprine",brand:"Flexeril",info:"Muscle relaxant.",food:"Take with or without food."},
+{name:"Doxycycline",brand:"Vibramycin",info:"Antibiotic.",food:"Take with full glass of water, with or without food."},
+{name:"Cephalexin",brand:"Keflex",info:"Antibiotic.",food:"Take with or without food."},
+{name:"Levofloxacin",brand:"Levaquin",info:"Antibiotic.",food:"Take on empty stomach if possible."},
+{name:"Metoprolol",brand:"Lopressor, Toprol XL",info:"Blood pressure control.",food:"Take with or without food."},
+{name:"Carvedilol",brand:"Coreg",info:"Blood pressure control.",food:"Take with food."},
+{name:"Propranolol",brand:"Inderal",info:"Blood pressure and heart rate control.",food:"Take with or without food."},
+{name:"Clonazepam",brand:"Klonopin",info:"Seizure and anxiety treatment.",food:"Take with or without food."},
+{name:"Divalproex",brand:"Depakote",info:"Seizure and mood stabilization.",food:"Take with food."},
+{name:"Topiramate",brand:"Topamax",info:"Seizure prevention.",food:"Take with or without food."},
+{name:"Lamotrigine",brand:"Lamictal",info:"Seizure and bipolar disorder.",food:"Take with or without food."},
+{name:"Cefdinir",brand:"Omnicef",info:"Antibiotic.",food:"Can take with or without food."},
+{name:"Cefuroxime",brand:"Ceftin",info:"Antibiotic.",food:"Take with food."},
+{name:"Clindamycin",brand:"Cleocin",info:"Antibiotic.",food:"Take with water, with or without food."},
+{name:"Allopurinol",brand:"Zyloprim",info:"Gout prevention.",food:"Take with food to avoid upset stomach."},
+{name:"Levocetirizine",brand:"Xyzal",info:"Allergy treatment.",food:"Take with or without food."},
+{name:"Cetirizine",brand:"Zyrtec",info:"Allergy treatment.",food:"Take with or without food."},
+{name:"Fexofenadine",brand:"Allegra",info:"Allergy treatment.",food:"Take with or without food."},
+{name:"Ranitidine",brand:"Zantac",info:"Acid reflux treatment.",food:"Take with or without food."},
+{name:"Famotidine",brand:"Pepcid",info:"Acid reflux treatment.",food:"Take with or without food."},
+{name:"Esomeprazole",brand:"Nexium",info:"Acid reflux treatment.",food:"Take before meals."},
+{name:"Rosuvastatin",brand:"Crestor",info:"Cholesterol control.",food:"Take with or without food."},
+{name:"Simvastatin",brand:"Zocor",info:"Cholesterol control.",food:"Take in evening."},
+{name:"Lovastatin",brand:"Mevacor",info:"Cholesterol control.",food:"Take with evening meal."},
+{name:"Pravastatin",brand:"Pravachol",info:"Cholesterol control.",food:"Take at bedtime."},
+{name:"Fenofibrate",brand:"Tricor",info:"Cholesterol control.",food:"Take with food."},
+{name:"Gemfibrozil",brand:"Lopid",info:"Cholesterol control.",food:"Take 30 min before breakfast and dinner."},
+{name:"Niacin",brand:"Niaspan",info:"Cholesterol control.",food:"Take with food."},
+{name:"Metolazone",brand:"Zaroxolyn",info:"Diuretic.",food:"Take with food."},
+{name:"Spironolactone",brand:"Aldactone",info:"Diuretic for heart failure/blood pressure.",food:"Take with food."},
+{name:"Ezetimibe",brand:"Zetia",info:"Cholesterol control.",food:"Take with or without food."},
+{name:"Digoxin",brand:"Lanoxin",info:"Heart failure/atrial fibrillation.",food:"Take with or without food."},
+{name:"Sitagliptin",brand:"Januvia",info:"Type 2 diabetes treatment.",food:"Take with or without food."},
+{name:"Glipizide",brand:"Glucotrol",info:"Type 2 diabetes treatment.",food:"Take 30 min before breakfast."},
+{name:"Glyburide",brand:"DiaBeta, Glynase",info:"Type 2 diabetes treatment.",food:"Take with breakfast."},
+{name:"Pioglitazone",brand:"Actos",info:"Type 2 diabetes treatment.",food:"Take with or without food."},
+{name:"Rosiglitazone",brand:"Avandia",info:"Type 2 diabetes treatment.",food:"Take with or without food."},
+{name:"Insulin Glargine",brand:"Lantus",info:"Long-acting insulin.",food:"Take at same time each day."},
+{name:"Insulin Aspart",brand:"NovoLog",info:"Rapid-acting insulin.",food:"Take before meals."},
+{name:"Insulin Lispro",brand:"Humalog",info:"Rapid-acting insulin.",food:"Take before meals."},
+{name:"Exenatide",brand:"Byetta",info:"Type 2 diabetes treatment.",food:"Inject within 60 min before meal."},
+{name:"Liraglutide",brand:"Victoza",info:"Type 2 diabetes treatment.",food:"Inject at same time daily."},
+{name:"Dapagliflozin",brand:"Farxiga",info:"Type 2 diabetes treatment.",food:"Take with or without food."},
+{name:"Empagliflozin",brand:"Jardiance",info:"Type 2 diabetes treatment.",food:"Take with or without food."},
+{name:"Atenolol",brand:"Tenormin",info:"Blood pressure and heart rate control.",food:"Take with or without food."},
+{name:"Bisoprolol",brand:"Zebeta",info:"Blood pressure control.",food:"Take with or without food."},
+{name:"Nadolol",brand:"Corgard",info:"Blood pressure and heart control.",food:"Take with food."},
+{name:"Sotalol",brand:"Betapace",info:"Heart rhythm control.",food:"Take with or without food."},
+{name:"Verapamil",brand:"Calan, Verelan",info:"Blood pressure and heart control.",food:"Take with food."},
+{name:"Diltiazem",brand:"Cardizem, Tiazac",info:"Blood pressure and heart control.",food:"Take with food."},
+{name:"Aspirin",brand:"Bayer, Ecotrin",info:"Pain relief and blood thinner.",food:"Take with food to reduce stomach upset."},
+{name:"Clarithromycin",brand:"Biaxin",info:"Antibiotic.",food:"Take with or without food."},
+{name:"Nitrofurantoin",brand:"Macrobid, Macrodantin",info:"Urinary tract infection antibiotic.",food:"Take with food."},
+{name:"Mupirocin",brand:"Bactroban",info:"Topical antibiotic.",food:"No food requirement."},
+{name:"Fluconazole",brand:"Diflucan",info:"Antifungal.",food:"Take with or without food."},
+{name:"Ketoconazole",brand:"Nizoral",info:"Antifungal.",food:"Take with food."},
+{name:"Valacyclovir",brand:"Valtrex",info:"Antiviral treatment.",food:"Take with or without food."},
+{name:"Acyclovir",brand:"Zovirax",info:"Antiviral treatment.",food:"Take with or without food."},
+{name:"Oseltamivir",brand:"Tamiflu",info:"Influenza treatment.",food:"Take with or without food."},
+{name:"Rivaroxaban",brand:"Xarelto",info:"Blood thinner.",food:"Take with food for better absorption."},
+{name:"Apixaban",brand:"Eliquis",info:"Blood thinner.",food:"Take with or without food."},
+{name:"Dabigatran",brand:"Pradaxa",info:"Blood thinner.",food:"Take with or without food."},
+{name:"Enoxaparin",brand:"Lovenox",info:"Injectable anticoagulant.",food:"No food requirement."},
+{name:"Heparin",brand:"Heparin",info:"Injectable anticoagulant.",food:"No food requirement."},
+{name:"Fentanyl",brand:"Duragesic",info:"Pain relief (opioid).",food:"Take with or without food."},
+{name:"Hydromorphone",brand:"Dilaudid",info:"Pain relief (opioid).",food:"Take with or without food."},
+{name:"Morphine",brand:"MS Contin",info:"Pain relief (opioid).",food:"Take with or without food."},
+{name:"Oxycodone/acetaminophen",brand:"Percocet",info:"Pain relief (opioid combo).",food:"Take with food."},
+{name:"Codeine",brand:"Tylenol #3",info:"Pain relief (opioid).",food:"Take with food."},
+{name:"Sumatriptan",brand:"Imitrex",info:"Migraine treatment.",food:"Take with or without food."},
+{name:"Rizatriptan",brand:"Maxalt",info:"Migraine treatment.",food:"Take with or without food."},
+{name:"Alendronate",brand:"Fosamax",info:"Osteoporosis treatment.",food:"Take on empty stomach with water, remain upright 30 min."},
+{name:"Risedronate",brand:"Actonel",info:"Osteoporosis treatment.",food:"Take on empty stomach with water, remain upright 30 min."},
+{name:"Calcitonin",brand:"Miacalcin",info:"Osteoporosis treatment.",food:"Take with or without food."},
+{name:"Levothyroxine",brand:"Synthroid",info:"Thyroid hormone replacement.",food:"Take on empty stomach."},
+{name:"Liothyronine",brand:"Cytomel",info:"Thyroid hormone replacement.",food:"Take on empty stomach."},
+{name:"Methimazole",brand:"Tapazole",info:"Hyperthyroidism treatment.",food:"Take with food."},
+{name:"Propylthiouracil",brand:"PTU",info:"Hyperthyroidism treatment.",food:"Take with food."},
+{name:"Finasteride",brand:"Propecia, Proscar",info:"BPH or hair loss treatment.",food:"Take with or without food."},
+{name:"Dutasteride",brand:"Avodart",info:"BPH treatment.",food:"Take with or without food."},
+{name:"Tadalafil",brand:"Cialis",info:"Erectile dysfunction treatment.",food:"Take with or without food."},
+{name:"Sildenafil",brand:"Viagra",info:"Erectile dysfunction treatment.",food:"Take with or without food."},
+{name:"Vardenafil",brand:"Levitra",info:"Erectile dysfunction treatment.",food:"Take with or without food."},
+{name:"Clonidine",brand:"Catapres",info:"Blood pressure medication.",food:"Take with or without food."},
+{name:"Methyldopa",brand:"Aldomet",info:"Blood pressure medication.",food:"Take with or without food."},
+{name:"Hydralazine",brand:"Apresoline",info:"Blood pressure medication.",food:"Take with or without food."},
+{name:"Minoxidil",brand:"Rogaine",info:"Hair loss treatment.",food:"Topical application; no food requirement."},
+{name:"Spironolactone",brand:"Aldactone",info:"Diuretic for fluid retention or blood pressure.",food:"Take with food."},
+{name:"Eplerenone",brand:"Inspra",info:"Diuretic for heart failure or blood pressure.",food:"Take with or without food."},
+{name:"Tolterodine",brand:"Detrol",info:"Overactive bladder treatment.",food:"Take with or without food."},
+{name:"Oxybutynin",brand:"Ditropan",info:"Overactive bladder treatment.",food:"Take with or without food."},
+{name:"Solifenacin",brand:"Vesicare",info:"Overactive bladder treatment.",food:"Take with or without food."},
+{name:"Darifenacin",brand:"Enablex",info:"Overactive bladder treatment.",food:"Take with or without food."},
+{name:"Mirabegron",brand:"Myrbetriq",info:"Overactive bladder treatment.",food:"Take with or without food."},
+{name:"Levofloxacin",brand:"Levaquin",info:"Antibiotic.",food:"Take on empty stomach."},
+{name:"Moxifloxacin",brand:"Avelox",info:"Antibiotic.",food:"Take with or without food."},
+{name:"Ciprofloxacin",brand:"Cipro",info:"Antibiotic.",food:"Take with or without food."},
+{name:"Nitrofurantoin",brand:"Macrobid, Macrodantin",info:"Urinary tract infection.",food:"Take with food."},
+{name:"Trimethoprim/Sulfamethoxazole",brand:"Bactrim, Septra",info:"Antibiotic.",food:"Take with water; with or without food."},
+{name:"Methotrexate",brand:"Rheumatrex",info:"Autoimmune and cancer treatment.",food:"Take with or without food."},
+{name:"Hydroxyurea",brand:"Hydrea",info:"Cancer treatment.",food:"Take with or without food."},
+{name:"Tamoxifen",brand:"Nolvadex",info:"Breast cancer treatment.",food:"Take with or without food."},
+{name:"Anastrozole",brand:"Arimidex",info:"Breast cancer treatment.",food:"Take with or without food."},
+{name:"Letrozole",brand:"Femara",info:"Breast cancer treatment.",food:"Take with or without food."},
+{name:"Exemestane",brand:"Aromasin",info:"Breast cancer treatment.",food:"Take after meal."},
+{name:"Leuprolide",brand:"Lupron",info:"Prostate cancer or endometriosis treatment.",food:"Injectable; no food requirement."},
+{name:"Goserelin",brand:"Zoladex",info:"Prostate cancer or endometriosis treatment.",food:"Injectable; no food requirement."},
+{name:"Degarelix",brand:"Firmagon",info:"Prostate cancer treatment.",food:"Injectable; no food requirement."},
+{name:"Bicalutamide",brand:"Casodex",info:"Prostate cancer treatment.",food:"Take with or without food."},
+{name:"Flutamide",brand:"Eulexin",info:"Prostate cancer treatment.",food:"Take with or without food."},
+{name:"Nilutamide",brand:"Nilandron",info:"Prostate cancer treatment.",food:"Take with or without food."},
+{name:"Ondansetron",brand:"Zofran",info:"Nausea/vomiting treatment.",food:"Take with or without food."},
+{name:"Granisetron",brand:"Kytril",info:"Nausea/vomiting treatment.",food:"Take with or without food."},
+{name:"Metoclopramide",brand:"Reglan",info:"Nausea/gastric motility.",food:"Take with or without food."},
+{name:"Promethazine",brand:"Phenergan",info:"Nausea/anti-allergy.",food:"Take with or without food."},
+{name:"Dimenhydrinate",brand:"Dramamine",info:"Motion sickness.",food:"Take with or without food."},
+{name:"Meclizine",brand:"Antivert",info:"Motion sickness.",food:"Take with or without food."},
+{name:"Loratadine",brand:"Claritin",info:"Allergy treatment.",food:"Take with or without food."},
+{name:"Desloratadine",brand:"Clarinex",info:"Allergy treatment.",food:"Take with or without food."},
+{name:"Levocetirizine",brand:"Xyzal",info:"Allergy treatment.",food:"Take with or without food."},
+{name:"Montelukast",brand:"Singulair",info:"Asthma/allergy treatment.",food:"Take in evening."},
+{name:"Theophylline",brand:"Theo-24",info:"Asthma/COPD treatment.",food:"Take with or without food."},
+{name:"Tiotropium",brand:"Spiriva",info:"COPD treatment.",food:"Inhaler; no food requirement."},
+{name:"Ipratropium",brand:"Atrovent",info:"COPD treatment.",food:"Inhaler; no food requirement."},
+{name:"Formoterol",brand:"Foradil",info:"Asthma/COPD treatment.",food:"Inhaler; no food requirement."},
+{name:"Salmeterol",brand:"Serevent",info:"Asthma/COPD treatment.",food:"Inhaler; no food requirement."},
+{name:"Budesonide",brand:"Pulmicort",info:"Asthma/COPD steroid.",food:"Inhaler; no food requirement."},
+{name:"Fluticasone",brand:"Flovent",info:"Asthma steroid.",food:"Inhaler; no food requirement."},
+{name:"Mometasone",brand:"Asmanex",info:"Asthma steroid.",food:"Inhaler; no food requirement."},
+{name:"Beclomethasone",brand:"Qvar",info:"Asthma steroid.",food:"Inhaler; no food requirement."},
+{name:"Hydrocortisone",brand:"Cortef",info:"Inflammation treatment.",food:"Take with food."},
+{name:"Prednisolone",brand:"Orapred",info:"Inflammation treatment.",food:"Take with food."},
+{name:"Methylprednisolone",brand:"Medrol",info:"Inflammation treatment.",food:"Take with food."},
+{name:"Dexamethasone",brand:"Decadron",info:"Inflammation treatment.",food:"Take with food."},
+{name:"Triamcinolone",brand:"Kenalog",info:"Inflammation treatment.",food:"Take with food."},
+{name:"Bupropion",brand:"Wellbutrin, Zyban",info:"Depression/smoking cessation.",food:"Take with or without food."},
+{name:"Trazodone",brand:"Desyrel",info:"Depression/sleep aid.",food:"Take with food."},
+{name:"Mirtazapine",brand:"Remeron",info:"Depression treatment.",food:"Take with or without food."},
+{name:"Duloxetine",brand:"Cymbalta",info:"Depression/nerve pain.",food:"Take with food."},
+{name:"Venlafaxine",brand:"Effexor",info:"Depression treatment.",food:"Take with food."},
+{name:"Desvenlafaxine",brand:"Pristiq",info:"Depression treatment.",food:"Take with food."},
+{name:"Paroxetine",brand:"Paxil",info:"Depression/anxiety.",food:"Take with or without food."},
+{name:"Fluoxetine",brand:"Prozac",info:"Depression/anxiety.",food:"Take with or without food."},
+{name:"Sertraline",brand:"Zoloft",info:"Depression/anxiety.",food:"Take with or without food."},
+{name:"Escitalopram",brand:"Lexapro",info:"Depression/anxiety.",food:"Take with or without food."}
+];
+ 
+function login() {
+    const username = document.getElementById("username").value;
+    const pin = document.getElementById("pin").value;
+
+    if(username && pin.length === 4){
+      localStorage.setItem("medbandUser", username);
+      localStorage.setItem("medbandPIN", pin);
+      showMedScreen();
+    } else {
+      alert("Enter a username and a 4-digit PIN.");
+    }
+}
+
+function showMedScreen(){
+  document.getElementById("loginCard").style.display = "none";
+  document.getElementById("medScreen").style.display = "block";
+  populateMedDropdown();
+  loadSavedMeds();
+}
+
+// Auto-login if already set
+window.onload = function(){
+  const username = localStorage.getItem("medbandUser");
+  const pin = localStorage.getItem("medbandPIN");
+  if(username && pin){
+    showMedScreen();
+  }
+}
+
+// ---------- MED DROPDOWN ----------
+function populateMedDropdown(){
+  const medSelect = document.getElementById("medSelect");
+  medSelect.innerHTML = "";
+  medsLibrary.forEach((med, index)=>{
+    let opt = document.createElement("option");
+    opt.value = index;
+    opt.text = med.name + " (" + med.brand + ")";
+    medSelect.appendChild(opt);
+  });
+}
+
+function showMedInfo(){
+  const index = document.getElementById("medSelect").value;
+  const med = medsLibrary[index];
+  alert(`${med.name} (${med.brand})\n\n${med.info}\n\n${med.food}`);
+}
+
+// ---------- DYNAMIC DOSE TIMES ----------
+function updateDoseTimes(){
+  const container = document.getElementById("doseTimesContainer");
+  container.innerHTML = "";
+  const numDoses = parseInt(document.getElementById("dosesPerDay").value);
+  for(let i=1;i<=numDoses;i++){
+    const input = document.createElement("input");
+    input.type = "time";
+    input.className = "time-input";
+    input.id = "doseTime" + i;
+    input.placeholder = "Dose " + i + " time";
+    container.appendChild(input);
+  }
+}
+updateDoseTimes(); // initialize
+
+// ---------- SAVE MED ----------
+function saveMedSchedule(){
+  const medIndex = document.getElementById("medSelect").value;
+  const med = medsLibrary[medIndex];
+  const startDate = document.getElementById("startDate").value;
+  const stopDate = document.getElementById("stopDate").value;
+  const weekdays = Array.from(document.querySelectorAll(".weekdays input:checked")).map(cb=>cb.value);
+  const dosesPerDay = parseInt(document.getElementById("dosesPerDay").value);
+  const doseTimes = [];
+  for(let i=1;i<=dosesPerDay;i++){
+    const t = document.getElementById("doseTime"+i).value;
+    if(!t){ alert("Please enter all dose times."); return; }
+    doseTimes.push(t);
+  }
+
+  if(!startDate || !stopDate){ alert("Select start and stop dates."); return; }
+  if(weekdays.length === 0){ alert("Select at least one weekday."); return; }
+
+  const medSchedule = {med, startDate, stopDate, weekdays, doseTimes};
+
+  let saved = JSON.parse(localStorage.getItem("medSchedules")) || [];
+  saved.push(medSchedule);
+  localStorage.setItem("medSchedules", JSON.stringify(saved));
+  alert("Medication saved!");
+  loadSavedMeds();
+}
+
+// ---------- DISPLAY SAVED MEDS ----------
+function loadSavedMeds(){
+  const container = document.getElementById("savedMeds");
+  container.innerHTML = "";
+  const saved = JSON.parse(localStorage.getItem("medSchedules")) || [];
+  saved.forEach((ms, i)=>{
+    const div = document.createElement("div");
+    div.className = "card";
+    div.innerHTML = `
+      <strong>${ms.med.name} (${ms.med.brand})</strong><br>
+      Start: ${ms.startDate} | Stop: ${ms.stopDate}<br>
+      Days: ${ms.weekdays.join(", ")}<br>
+      Doses: ${ms.doseTimes.join(", ")}<br>
+      <em>${ms.med.info} (${ms.med.food})</em>
+    `;
+    container.appendChild(div);
+  });
+}
+</script>
+
+</body>
+</html>
